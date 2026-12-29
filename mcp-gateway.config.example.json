@@ -28,6 +28,19 @@
       "enabled": false,
       "url": "http://127.0.0.1:3845/mcp"
     },
+    "notion": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.notion.com/mcp"]
+    },
+    "notion-token": {
+      "type": "http",
+      "enabled": false,
+      "url": "https://mcp.notion.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${NOTION_MCP_TOKEN}"
+      }
+    },
     "remote": {
       "type": "http",
       "enabled": false,
