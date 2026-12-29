@@ -147,7 +147,6 @@ Todos leem a chave de uma variável de ambiente (vazia por padrão, então não 
 | `brave-search` | `@brave/brave-search-mcp-server` | `BRAVE_API_KEY` | Sem a chave o server **não inicia** (upstream ignorado com log de erro). Tem plano gratuito. |
 | `exa` | `exa-mcp-server` | `EXA_API_KEY` | 2 tools (busca web `exa__web_search_exa` e busca de contexto de código); precisa da chave para as chamadas. |
 | `tavily` | `tavily-mcp` | `TAVILY_API_KEY` | 5 tools; sem chave roda em "keyless mode" (search/extract funcionam, o resto avisa). |
-| `perplexity` | `@perplexity-ai/mcp-server` | `PERPLEXITY_API_KEY` | Sem a chave o server **não inicia**. API paga. |
 | `firecrawl` | `firecrawl-mcp` | `FIRECRAWL_API_KEY` | 26 tools (scrape, crawl, map, search, extract…). |
 
 Defina as chaves com `setx <VAR> "..."` (e reinicie o cliente MCP).
