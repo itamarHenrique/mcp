@@ -126,6 +126,8 @@ O `mcp-gateway.config.json` deste repositório já vem com vários upstreams con
 - **`sequential-thinking`** — `@modelcontextprotocol/server-sequential-thinking` (1 tool: `sequential-thinking__sequentialthinking`).
 - **`fetch`** — `mcp-server-fetch` (Python, via `uvx`; 1 tool: `fetch__fetch`). Requer o `uv` instalado.
 - **`mongodb`** — `mongodb-mcp-server` oficial (31 tools). A connection string é opcional: `MDB_MCP_CONNECTION_STRING: "${MONGODB_URI:-}"`. Sem `MONGODB_URI`, o server sobe e expõe a tool `mongodb__connect` para o agente conectar numa URI na hora. Para apontar para um banco fixo, defina `MONGODB_URI` no ambiente.
+- **`obsidian`** — `obsidian-mcp@2` (12 tools: `obsidian__obsidian_list_vaults`, `obsidian__obsidian_read_note`, `obsidian__obsidian_create_note`, …). Acessa o vault direto pelo disco (não precisa do Obsidian aberto nem de plugin); o vault configurado é `C:\Users\itamarpereira\Documents` (id `notes`). Troque o valor de `--vault id=caminho` para mudar.
+- **`playwright`** — `@playwright/mcp` oficial da Microsoft (25 tools: `playwright__browser_navigate`, `playwright__browser_snapshot`, `playwright__browser_click`, …). Usa o Chrome instalado; abre uma janela de browser durante o uso e gera artefatos em `.playwright-mcp/` (ignorado no git).
 
 ### Upstreams com OAuth (via `mcp-remote`)
 
@@ -135,6 +137,20 @@ Nesses casos o `mcp-remote` faz o OAuth no browser na primeira vez e cacheia o t
 - **`neon`** — `https://mcp.neon.tech/mcp` (147 tools). Dá para restringir pela URL, ex.: `?readonly=true`, `?projectId=<id>`, `?category=querying&category=schema`. `neon-token` (desabilitado) usa `Authorization: Bearer ${NEON_API_KEY}`.
 - **`vercel`** — `https://mcp.vercel.com` (331 tools: `vercel__search_vercel_documentation`, projetos, deployments, analytics).
 - **`atlassian`** — `https://mcp.atlassian.com/v2/mcp` (Jira/Confluence/Compass…). Vem **desabilitado** na config deste repositório; para ativar, autorize uma vez com `npx -y mcp-remote https://mcp.atlassian.com/v2/mcp` e mude `"enabled": true`.
+
+### Busca e scraping (chaves de API)
+
+Todos leem a chave de uma variável de ambiente (vazia por padrão, então não quebram a config):
+
+| Upstream | Pacote | Variável | Observação |
+| --- | --- | --- | --- |
+| `brave-search` | `@brave/brave-search-mcp-server` | `BRAVE_API_KEY` | Sem a chave o server **não inicia** (upstream ignorado com log de erro). Tem plano gratuito. |
+| `exa` | `exa-mcp-server` | `EXA_API_KEY` | 2 tools (busca web `exa__web_search_exa` e busca de contexto de código); precisa da chave para as chamadas. |
+| `tavily` | `tavily-mcp` | `TAVILY_API_KEY` | 5 tools; sem chave roda em "keyless mode" (search/extract funcionam, o resto avisa). |
+| `perplexity` | `@perplexity-ai/mcp-server` | `PERPLEXITY_API_KEY` | Sem a chave o server **não inicia**. API paga. |
+| `firecrawl` | `firecrawl-mcp` | `FIRECRAWL_API_KEY` | 26 tools (scrape, crawl, map, search, extract…). |
+
+Defina as chaves com `setx <VAR> "..."` (e reinicie o cliente MCP).
 
 ### `figma` — [figma-developer-mcp](https://www.npmjs.com/package/figma-developer-mcp) (Personal Access Token)
 
