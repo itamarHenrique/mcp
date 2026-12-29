@@ -118,7 +118,23 @@ Strings podem usar `${VAR}` ou `${VAR:-default}`; variável ausente sem default 
 
 ## Config embutida
 
-O `mcp-gateway.config.json` deste repositório é um exemplo funcional com dois upstreams:
+O `mcp-gateway.config.json` deste repositório já vem com vários upstreams configurados (alguns desabilitados como alternativa). `mcp-gateway.config.example.json` traz os mesmos modelos com caminhos/placeholders genéricos.
+
+### Upstreams locais (nenhuma conta necessária)
+
+- **`filesystem`** — servidor de referência `@modelcontextprotocol/server-filesystem`, restrito à pasta `C:\Users\itamarpereira\Documents\projetos` (18 tools: `filesystem__read_file`, `filesystem__list_directory`, etc.). Troque o caminho nos `args` para mudar o que ele pode acessar.
+- **`sequential-thinking`** — `@modelcontextprotocol/server-sequential-thinking` (1 tool: `sequential-thinking__sequentialthinking`).
+- **`fetch`** — `mcp-server-fetch` (Python, via `uvx`; 1 tool: `fetch__fetch`). Requer o `uv` instalado.
+- **`mongodb`** — `mongodb-mcp-server` oficial (31 tools). A connection string é opcional: `MDB_MCP_CONNECTION_STRING: "${MONGODB_URI:-}"`. Sem `MONGODB_URI`, o server sobe e expõe a tool `mongodb__connect` para o agente conectar numa URI na hora. Para apontar para um banco fixo, defina `MONGODB_URI` no ambiente.
+
+### Upstreams com OAuth (via `mcp-remote`)
+
+Nesses casos o `mcp-remote` faz o OAuth no browser na primeira vez e cacheia o token em `~/.mcp-auth`. Para autorizar antes, rode `npx -y mcp-remote <url>` uma vez.
+
+- **`notion`** — `https://mcp.notion.com/mcp` (66 tools: `notion__notion-search`, `notion__notion-fetch`, `notion__notion-create-pages`, …). `notion-token` (desabilitado) é a alternativa por header para workspaces Business/Enterprise: um MCP token do portal de desenvolvedor do Notion enviado como `Authorization: Bearer ${NOTION_MCP_TOKEN}`.
+- **`neon`** — `https://mcp.neon.tech/mcp` (147 tools). Dá para restringir pela URL, ex.: `?readonly=true`, `?projectId=<id>`, `?category=querying&category=schema`. `neon-token` (desabilitado) usa `Authorization: Bearer ${NEON_API_KEY}`.
+- **`vercel`** — `https://mcp.vercel.com` (331 tools: `vercel__search_vercel_documentation`, projetos, deployments, analytics).
+- **`atlassian`** — `https://mcp.atlassian.com/v2/mcp` (Jira/Confluence/Compass…). Vem **desabilitado** na config deste repositório; para ativar, autorize uma vez com `npx -y mcp-remote https://mcp.atlassian.com/v2/mcp` e mude `"enabled": true`.
 
 ### `figma` — [figma-developer-mcp](https://www.npmjs.com/package/figma-developer-mcp) (Personal Access Token)
 
@@ -137,20 +153,6 @@ Observações:
 
 - O servidor remoto oficial do Figma (`https://mcp.figma.com/mcp`) só autoriza clientes do catálogo dele, então não dá para usá-lo através do gateway (o registro dinâmico de cliente OAuth é rejeitado). Use o servidor baseado em PAT, ou uma entrada MCP remota nativa no seu cliente.
 - `figma-desktop` (desabilitado) aponta para o servidor MCP oficial do Figma Desktop em `http://127.0.0.1:3845/mcp`; exige o app Figma desktop com o desktop MCP server habilitado e um seat Dev/Full em plano pago.
-
-### `notion` — MCP oficial do Notion via `mcp-remote` (OAuth)
-
-```json
-"notion": {
-  "type": "stdio",
-  "command": "npx",
-  "args": ["-y", "mcp-remote", "https://mcp.notion.com/mcp"]
-}
-```
-
-Autorize uma vez rodando `npx -y mcp-remote https://mcp.notion.com/mcp` e concluindo o fluxo no browser; o token fica cacheado em `~/.mcp-auth`. As tools aparecem como `notion__notion-search`, `notion__notion-fetch`, `notion__notion-create-pages`, `notion__notion-query-data-sources` e outras.
-
-`notion-token` (desabilitado) é a alternativa por header para workspaces Business/Enterprise: um MCP token do portal de desenvolvedor do Notion enviado como `Authorization: Bearer ${NOTION_MCP_TOKEN}`.
 
 ## Scripts
 
