@@ -1,0 +1,29 @@
+{
+  "server": {
+    "name": "mcp-gateway",
+    "version": "0.1.0"
+  },
+  "namespaceSeparator": "__",
+  "callTimeoutMs": 60000,
+  "connectTimeoutMs": 30000,
+  "upstreams": {
+    "fs": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\your-user\\Documents"],
+      "env": {}
+    },
+    "memory": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+    "remote": {
+      "type": "http",
+      "url": "https://example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${REMOTE_MCP_TOKEN}"
+      }
+    }
+  }
+}
