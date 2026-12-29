@@ -109,7 +109,9 @@
       "args": ["-y", "exa-mcp-server"],
       "env": {
         "EXA_API_KEY": "${EXA_API_KEY:-}"
-      }
+      },
+      "includeTools": ["web_search_*"],
+      "excludeTools": ["*_experimental"]
     },
     "tavily": {
       "type": "stdio",

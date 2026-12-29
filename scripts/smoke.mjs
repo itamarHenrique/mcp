@@ -30,6 +30,8 @@ writeFileSync(
           type: "stdio",
           command: process.execPath,
           args: [everythingBin, "stdio"],
+          includeTools: ["echo", "get-sum", "get-env", "trigger-list-changed"],
+          excludeTools: ["get-env"],
         },
         broken: {
           type: "stdio",
@@ -56,12 +58,12 @@ try {
   await client.connect(transport);
 
   const { tools } = await client.listTools();
-  const names = tools.map((tool) => tool.name);
+  const names = tools.map((tool) => tool.name).sort();
   console.log(`listed ${names.length} tool(s): ${names.join(", ")}`);
-  assert.ok(names.length > 0, "expected aggregated tools");
-  assert.ok(
-    names.every((name) => name.startsWith("everything__")),
-    "all tools must be namespaced with the upstream id",
+  assert.deepEqual(
+    names,
+    ["everything__echo", "everything__get-sum", "everything__trigger-list-changed"],
+    "includeTools/excludeTools should filter and namespace upstream tools",
   );
 
   const echo = await client.callTool({

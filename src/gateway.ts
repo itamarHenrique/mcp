@@ -25,10 +25,37 @@ interface ToolEntry {
   tool: Tool;
 }
 
+interface ToolFilter {
+  includeTools?: string[];
+  excludeTools?: string[];
+}
+
 function withHash(prefix: string): string {
   const hash = createHash("sha1").update(prefix).digest("hex").slice(0, 10);
   const room = MAX_TOOL_NAME_LENGTH - hash.length - 1;
   return `${prefix.slice(0, room)}_${hash}`;
+}
+
+function patternToRegExp(pattern: string): RegExp {
+  const body = pattern
+    .split("*")
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${body}$`);
+}
+
+function isToolAllowed(name: string, filter: ToolFilter): boolean {
+  if (filter.includeTools && filter.includeTools.length > 0) {
+    if (!filter.includeTools.some((pattern) => patternToRegExp(pattern).test(name))) {
+      return false;
+    }
+  }
+  if (filter.excludeTools && filter.excludeTools.length > 0) {
+    if (filter.excludeTools.some((pattern) => patternToRegExp(pattern).test(name))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export class Gateway {
@@ -117,7 +144,9 @@ export class Gateway {
   private rebuildIndex(): void {
     const next = new Map<string, ToolEntry>();
     for (const upstream of this.upstreams) {
+      const filter = this.config.upstreams[upstream.id];
       for (const tool of upstream.getTools()) {
+        if (!isToolAllowed(tool.name, filter)) continue;
         const exposedName = this.exposeName(upstream.id, tool.name, next);
         next.set(exposedName, {
           exposedName,
@@ -145,6 +174,17 @@ export class Gateway {
 
     await this.connectUpstreams();
     this.rebuildIndex();
+    for (const upstream of this.upstreams) {
+      const total = upstream.getTools().length;
+      const kept = [...this.entries.values()].filter(
+        (entry) => entry.upstreamId === upstream.id,
+      ).length;
+      if (kept !== total) {
+        this.log.info(
+          `upstream "${upstream.id}": ${kept} of ${total} tool(s) exposed after includeTools/excludeTools`,
+        );
+      }
+    }
     this.log.info(`ready: ${this.entries.size} tool(s) from ${this.connectedCount()} upstream(s)`);
     this.resolveReady();
     this.notifyToolsChanged();

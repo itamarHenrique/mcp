@@ -8,6 +8,7 @@ Cada tool recebe um namespace no formato `<upstream>__<tool>`, então o cliente 
 
 - **Upstreams stdio e HTTP** — sobe servidores locais com `command`/`args`/`env`/`cwd` ou conecta em remotos com `url`/`headers`.
 - **Tools com namespace** — expostas como `<upstream><separador><tool>` (separador padrão `__`). Os nomes são sanitizados para `[a-zA-Z0-9_-]`; nomes com mais de 64 caracteres são truncados com sufixo de hash, e colisões são resolvidas do mesmo jeito.
+- **Filtro de tools por upstream** — `includeTools` / `excludeTools` (nomes exatos ou padrões com `*`) controlam quais tools entram no contexto do modelo; `excludeTools` vence em caso de conflito.
 - **Mudanças na lista de tools** — o `notifications/tools/list_changed` de um upstream é reagregado e repassado ao cliente downstream.
 - **Isolamento de falhas** — um upstream que falha ao conectar é logado e ignorado; o gateway continua funcionando com os demais.
 - **Timeouts e cancelamento** — timeouts configuráveis de conexão e de chamada; cancelamentos feitos pelo cliente downstream são propagados para a chamada no upstream.
@@ -64,9 +65,12 @@ Registre o gateway no seu cliente MCP. Exemplo no `opencode.json`:
 ```json
 {
   "mcp": {
-    "gateway": {
+    "hubmcp": {
       "type": "local",
-      "command": ["node", "C:/caminho/para/mcp/dist/index.js"],
+      "command": [
+        "node", "C:/caminho/para/mcp/dist/index.js",
+        "--config", "C:/caminho/para/mcp/hubmcp.config.json"
+      ],
       "enabled": true
     }
   }
@@ -113,12 +117,15 @@ Campos de um upstream:
 - `enabled` (padrão `true`) — upstreams desabilitados são ignorados, e suas referências de env / tokens nem são avaliados.
 - `type: "stdio"` — `command` (obrigatório), `args` (padrão `[]`), `env` (padrão `{}`), `cwd` (caminhos relativos são resolvidos a partir do diretório do arquivo de config).
 - `type: "http"` — `url` (obrigatório), `headers` (padrão `{}`).
+- `includeTools` / `excludeTools` (opcional) — listas de nomes de tools do upstream (sem o prefixo `<upstream>__`) ou padrões com `*` (ex.: `list_postgres_*`). Se `includeTools` existir, só entram as tools que casarem com algum padrão; em seguida `excludeTools` remove as que casarem. Serve para reduzir o contexto enviado ao modelo.
 
 Strings podem usar `${VAR}` ou `${VAR:-default}`; variável ausente sem default é erro de config.
 
 ## Config embutida
 
 O `hubmcp.config.json` deste repositório já vem com vários upstreams configurados (alguns desabilitados como alternativa). `hubmcp.config.example.json` traz os mesmos modelos com caminhos/placeholders genéricos.
+
+Os três upstreams mais barulhentos vêm com `includeTools` para economizar contexto: `vercel` (47 de 331 tools), `neon` (63 de 147) e `notion` (31 de 66) — com todos os upstreams ativos, isso derruba de 665 para 262 tools expostas ao modelo. Para liberar mais, acrescente nomes/padrões (ex.: `"list_flags*"`) ao `includeTools` do upstream, ou remova o campo para expor tudo. O log de startup informa quantas tools foram expostas após os filtros.
 
 ### Upstreams locais (nenhuma conta necessária)
 

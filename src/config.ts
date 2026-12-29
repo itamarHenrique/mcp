@@ -8,6 +8,11 @@ const upstreamIdSchema = z
   .string()
   .regex(/^[a-zA-Z0-9_-]+$/, "must contain only letters, digits, '_' or '-'");
 
+const toolFilters = {
+  includeTools: z.array(z.string().min(1)).optional(),
+  excludeTools: z.array(z.string().min(1)).optional(),
+};
+
 const stdioUpstreamSchema = z.object({
   type: z.literal("stdio"),
   enabled: z.boolean().default(true),
@@ -15,6 +20,7 @@ const stdioUpstreamSchema = z.object({
   args: z.array(z.string()).default([]),
   env: z.record(z.string(), z.string()).default({}),
   cwd: z.string().optional(),
+  ...toolFilters,
 });
 
 const httpUpstreamSchema = z.object({
@@ -22,6 +28,7 @@ const httpUpstreamSchema = z.object({
   enabled: z.boolean().default(true),
   url: z.url(),
   headers: z.record(z.string(), z.string()).default({}),
+  ...toolFilters,
 });
 
 const upstreamSchema = z.discriminatedUnion("type", [stdioUpstreamSchema, httpUpstreamSchema]);
