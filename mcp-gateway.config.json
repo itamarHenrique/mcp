@@ -1,0 +1,22 @@
+{
+  "server": {
+    "name": "mcp-gateway",
+    "version": "0.1.0"
+  },
+  "namespaceSeparator": "__",
+  "callTimeoutMs": 60000,
+  "connectTimeoutMs": 30000,
+  "upstreams": {
+    "figma": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.figma.com/mcp"],
+      "env": {}
+    },
+    "figma-desktop": {
+      "type": "http",
+      "enabled": false,
+      "url": "http://127.0.0.1:3845/mcp"
+    }
+  }
+}

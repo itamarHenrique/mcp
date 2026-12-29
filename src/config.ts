@@ -10,6 +10,7 @@ const upstreamIdSchema = z
 
 const stdioUpstreamSchema = z.object({
   type: z.literal("stdio"),
+  enabled: z.boolean().default(true),
   command: z.string().min(1),
   args: z.array(z.string()).default([]),
   env: z.record(z.string(), z.string()).default({}),
@@ -18,6 +19,7 @@ const stdioUpstreamSchema = z.object({
 
 const httpUpstreamSchema = z.object({
   type: z.literal("http"),
+  enabled: z.boolean().default(true),
   url: z.url(),
   headers: z.record(z.string(), z.string()).default({}),
 });
@@ -121,6 +123,24 @@ export interface LoadedConfig {
   configPath: string;
 }
 
+function stripDisabledUpstreams(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const record = raw as Record<string, unknown>;
+  const upstreams = record.upstreams;
+  if (upstreams === null || typeof upstreams !== "object" || Array.isArray(upstreams)) return raw;
+
+  const kept: Record<string, unknown> = {};
+  for (const [id, entry] of Object.entries(upstreams as Record<string, unknown>)) {
+    const disabled =
+      entry !== null &&
+      typeof entry === "object" &&
+      !Array.isArray(entry) &&
+      (entry as Record<string, unknown>).enabled === false;
+    if (!disabled) kept[id] = entry;
+  }
+  return { ...record, upstreams: kept };
+}
+
 export function loadConfig(configPathArg?: string): LoadedConfig {
   const rawPath = configPathArg ?? process.env.MCP_GATEWAY_CONFIG ?? DEFAULT_CONFIG_FILE;
   const configPath = resolve(rawPath);
@@ -141,7 +161,7 @@ export function loadConfig(configPathArg?: string): LoadedConfig {
     throw new ConfigError(`Config file ${configPath} is not valid JSON: ${reason}`);
   }
 
-  const expanded = expandEnv(raw, "");
+  const expanded = expandEnv(stripDisabledUpstreams(raw), "");
   const parsed = configSchema.safeParse(expanded);
   if (!parsed.success) {
     const details = parsed.error.issues

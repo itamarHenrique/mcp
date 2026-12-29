@@ -18,8 +18,19 @@
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-memory"]
     },
+    "figma": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.figma.com/mcp"]
+    },
+    "figma-desktop": {
+      "type": "http",
+      "enabled": false,
+      "url": "http://127.0.0.1:3845/mcp"
+    },
     "remote": {
       "type": "http",
+      "enabled": false,
       "url": "https://example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${REMOTE_MCP_TOKEN}"
