@@ -18,7 +18,7 @@ const everythingBin = join(
   "index.js",
 );
 
-const tmp = mkdtempSync(join(tmpdir(), "mcp-gateway-smoke-"));
+const tmp = mkdtempSync(join(tmpdir(), "hubmcp-smoke-"));
 const configPath = join(tmp, "config.json");
 writeFileSync(
   configPath,
@@ -46,7 +46,7 @@ writeFileSync(
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [gatewayBin, "--config", configPath],
-  env: { ...process.env, MCP_GATEWAY_LOG: "info" },
+  env: { ...process.env, HUBMCP_LOG: "info" },
   stderr: "inherit",
 });
 

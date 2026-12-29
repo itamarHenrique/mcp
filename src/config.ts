@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { z } from "zod";
 
-export const DEFAULT_CONFIG_FILE = "mcp-gateway.config.json";
+export const DEFAULT_CONFIG_FILE = "hubmcp.config.json";
 
 const upstreamIdSchema = z
   .string()
@@ -29,10 +29,10 @@ const upstreamSchema = z.discriminatedUnion("type", [stdioUpstreamSchema, httpUp
 const configSchema = z.object({
   server: z
     .object({
-      name: z.string().min(1).default("mcp-gateway"),
+      name: z.string().min(1).default("hubmcp"),
       version: z.string().min(1).default("0.1.0"),
     })
-    .default({ name: "mcp-gateway", version: "0.1.0" }),
+    .default({ name: "hubmcp", version: "0.1.0" }),
   namespaceSeparator: z.string().min(1).max(8).default("__"),
   callTimeoutMs: z.number().int().positive().default(60_000),
   connectTimeoutMs: z.number().int().positive().default(30_000),
@@ -105,16 +105,16 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return { configPath, help };
 }
 
-export const USAGE = `Usage: mcp-gateway [--config <path>]
+export const USAGE = `Usage: hubmcp [--config <path>]
 
 Options:
   -c, --config <path>   Path to the gateway config file
-                        (default: $MCP_GATEWAY_CONFIG or ./${DEFAULT_CONFIG_FILE})
+                        (default: $HUBMCP_CONFIG or ./${DEFAULT_CONFIG_FILE})
   -h, --help            Show this message
 
 Environment:
-  MCP_GATEWAY_CONFIG    Default config path
-  MCP_GATEWAY_LOG       Log level: debug | info | warn | error | silent (default: info)
+  HUBMCP_CONFIG    Default config path
+  HUBMCP_LOG       Log level: debug | info | warn | error | silent (default: info)
 
 Config values may reference environment variables as \${VAR} or \${VAR:-default}.`;
 
@@ -142,7 +142,7 @@ function stripDisabledUpstreams(raw: unknown): unknown {
 }
 
 export function loadConfig(configPathArg?: string): LoadedConfig {
-  const rawPath = configPathArg ?? process.env.MCP_GATEWAY_CONFIG ?? DEFAULT_CONFIG_FILE;
+  const rawPath = configPathArg ?? process.env.HUBMCP_CONFIG ?? DEFAULT_CONFIG_FILE;
   const configPath = resolve(rawPath);
 
   let text: string;

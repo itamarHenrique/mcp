@@ -9,7 +9,7 @@ const LEVELS: Record<LogLevel, number> = {
 };
 
 function resolveLevel(): LogLevel {
-  const raw = (process.env.MCP_GATEWAY_LOG ?? "info").toLowerCase();
+  const raw = (process.env.HUBMCP_LOG ?? "info").toLowerCase();
   return raw in LEVELS ? (raw as LogLevel) : "info";
 }
 
@@ -28,7 +28,7 @@ function stringify(value: unknown): string {
 function write(level: Exclude<LogLevel, "silent">, scope: string, args: unknown[]): void {
   if (LEVELS[level] < threshold) return;
   const message = args.map(stringify).join(" ");
-  process.stderr.write(`[mcp-gateway] ${level.toUpperCase()} (${scope}) ${message}\n`);
+  process.stderr.write(`[hubmcp] ${level.toUpperCase()} (${scope}) ${message}\n`);
 }
 
 export interface Logger {

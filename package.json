@@ -1,10 +1,10 @@
 {
-  "name": "mcp-gateway",
+  "name": "hubmcp",
   "version": "0.1.0",
   "description": "MCP aggregator that proxies multiple upstream MCP servers behind a single endpoint",
   "type": "module",
   "bin": {
-    "mcp-gateway": "dist/index.js"
+    "hubmcp": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",

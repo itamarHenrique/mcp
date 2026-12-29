@@ -1,4 +1,4 @@
-# mcp-gateway
+# hubmcp
 
 Um agregador de MCP (Model Context Protocol). Ele se conecta a vários servidores MCP upstream — processos locais `stdio` ou endpoints remotos Streamable HTTP — e expõe todas as tools deles através de um único servidor MCP via `stdio`.
 
@@ -23,7 +23,7 @@ Cada tool recebe um namespace no formato `<upstream>__<tool>`, então o cliente 
 Cliente MCP (opencode, …)
         │  stdio (JSON-RPC)
         ▼
-   mcp-gateway ── stdio ──▶ upstream "figma"  (figma-developer-mcp, PAT)
+   hubmcp ── stdio ──▶ upstream "figma"  (figma-developer-mcp, PAT)
      │      │
      │      ├── stdio ──▶ upstream "notion" (mcp-remote, OAuth)
      │      └── http  ──▶ qualquer servidor MCP Streamable HTTP
@@ -54,7 +54,7 @@ scripts/smoke-http.mjs  smoke test: upstream HTTP + upstream desabilitado
 ```sh
 npm install
 npm run build
-cp mcp-gateway.config.example.json mcp-gateway.config.json   # depois edite
+cp hubmcp.config.example.json hubmcp.config.json   # depois edite
 npm run smoke        # opcional: teste ponta a ponta com @modelcontextprotocol/server-everything
 npm run smoke:http   # opcional: testa o caminho de upstream HTTP
 ```
@@ -73,15 +73,15 @@ Registre o gateway no seu cliente MCP. Exemplo no `opencode.json`:
 }
 ```
 
-Para usar outro arquivo de config, passe `--config <caminho>` (ou `-c`), ou defina `MCP_GATEWAY_CONFIG`.
+Para usar outro arquivo de config, passe `--config <caminho>` (ou `-c`), ou defina `HUBMCP_CONFIG`.
 
 ## Configuração
 
-`mcp-gateway.config.json` (por padrão também é lido de `./mcp-gateway.config.json`):
+`hubmcp.config.json` (por padrão também é lido de `./hubmcp.config.json`):
 
 ```json
 {
-  "server": { "name": "mcp-gateway", "version": "0.1.0" },
+  "server": { "name": "hubmcp", "version": "0.1.0" },
   "namespaceSeparator": "__",
   "callTimeoutMs": 60000,
   "connectTimeoutMs": 30000,
@@ -102,7 +102,7 @@ Para usar outro arquivo de config, passe `--config <caminho>` (ou `-c`), ou defi
 
 | Campo | Padrão | Descrição |
 | --- | --- | --- |
-| `server.name` / `server.version` | `mcp-gateway` / `0.1.0` | Identidade que o gateway informa aos clientes e aos upstreams |
+| `server.name` / `server.version` | `hubmcp` / `0.1.0` | Identidade que o gateway informa aos clientes e aos upstreams |
 | `namespaceSeparator` | `__` | Texto entre o id do upstream e o nome da tool (1–8 caracteres) |
 | `callTimeoutMs` | `60000` | Timeout do `tools/call` contra um upstream |
 | `connectTimeoutMs` | `30000` | Timeout para inicializar a conexão com um upstream |
@@ -118,7 +118,7 @@ Strings podem usar `${VAR}` ou `${VAR:-default}`; variável ausente sem default 
 
 ## Config embutida
 
-O `mcp-gateway.config.json` deste repositório já vem com vários upstreams configurados (alguns desabilitados como alternativa). `mcp-gateway.config.example.json` traz os mesmos modelos com caminhos/placeholders genéricos.
+O `hubmcp.config.json` deste repositório já vem com vários upstreams configurados (alguns desabilitados como alternativa). `hubmcp.config.example.json` traz os mesmos modelos com caminhos/placeholders genéricos.
 
 ### Upstreams locais (nenhuma conta necessária)
 
@@ -184,8 +184,8 @@ Os dois smoke tests exigem `npm run build` antes e usam a devDependency `@modelc
 
 ## Variáveis de ambiente
 
-- `MCP_GATEWAY_CONFIG` — caminho padrão do arquivo de config.
-- `MCP_GATEWAY_LOG` — `debug`, `info` (padrão), `warn`, `error` ou `silent`.
+- `HUBMCP_CONFIG` — caminho padrão do arquivo de config.
+- `HUBMCP_LOG` — `debug`, `info` (padrão), `warn`, `error` ou `silent`.
 
 ## Limitações
 

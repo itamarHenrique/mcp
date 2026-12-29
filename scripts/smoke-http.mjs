@@ -43,7 +43,7 @@ async function waitForUpstream(timeoutMs = 15000) {
   throw new Error("upstream HTTP server did not start in time");
 }
 
-const tmp = mkdtempSync(join(tmpdir(), "mcp-gateway-smoke-http-"));
+const tmp = mkdtempSync(join(tmpdir(), "hubmcp-smoke-http-"));
 const configPath = join(tmp, "config.json");
 writeFileSync(
   configPath,
@@ -68,7 +68,7 @@ let gatewayLogs = "";
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [gatewayBin, "--config", configPath],
-  env: { ...process.env, MCP_GATEWAY_LOG: "info" },
+  env: { ...process.env, HUBMCP_LOG: "info" },
   stderr: "pipe",
 });
 transport.stderr?.on("data", (chunk) => {
