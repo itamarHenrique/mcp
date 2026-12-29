@@ -1,83 +1,83 @@
 # mcp-gateway
 
-An MCP (Model Context Protocol) aggregator. It connects to several upstream MCP servers — local `stdio` processes or remote Streamable HTTP endpoints — and exposes all of their tools through a single MCP server over `stdio`.
+Um agregador de MCP (Model Context Protocol). Ele se conecta a vários servidores MCP upstream — processos locais `stdio` ou endpoints remotos Streamable HTTP — e expõe todas as tools deles através de um único servidor MCP via `stdio`.
 
-Each tool is namespaced as `<upstream>__<tool>`, so a client (opencode, Claude Desktop, Cursor, …) only needs one MCP entry to use many servers.
+Cada tool recebe um namespace no formato `<upstream>__<tool>`, então o cliente (opencode, Claude Desktop, Cursor, …) precisa de uma única entrada MCP para usar vários servidores.
 
-## Features
+## Funcionalidades
 
-- **stdio and HTTP upstreams** — spawn local servers with `command`/`args`/`env`/`cwd`, or connect to remote ones with `url`/`headers`.
-- **Namespaced tools** — exposed as `<upstream><separator><tool>` (default separator `__`). Names are sanitized to `[a-zA-Z0-9_-]`; names longer than 64 chars are truncated with a hash suffix, and collisions are resolved the same way.
-- **Tool list changes** — upstream `notifications/tools/list_changed` is re-aggregated and forwarded to the downstream client.
-- **Failure isolation** — an upstream that fails to connect is logged and skipped; the gateway keeps working with the rest.
-- **Timeouts and cancellation** — configurable connect/call timeouts; downstream request cancellations propagate to the upstream call.
-- **Error handling** — unknown tool names return JSON-RPC `InvalidParams`; failures inside an upstream tool call come back as an `isError: true` result.
-- **Per-upstream `enabled` flag** — keep alternative entries in the same config file and turn them on or off.
-- **Environment expansion** — any string in the config can reference `${VAR}` or `${VAR:-default}`.
-- **Windows-friendly** — `npx`/`npm`/`.cmd`/`.bat` commands are automatically wrapped in `cmd /d /s /c`.
-- **Safe logging** — logs go to `stderr` only (`stdout` is reserved for the MCP protocol).
+- **Upstreams stdio e HTTP** — sobe servidores locais com `command`/`args`/`env`/`cwd` ou conecta em remotos com `url`/`headers`.
+- **Tools com namespace** — expostas como `<upstream><separador><tool>` (separador padrão `__`). Os nomes são sanitizados para `[a-zA-Z0-9_-]`; nomes com mais de 64 caracteres são truncados com sufixo de hash, e colisões são resolvidas do mesmo jeito.
+- **Mudanças na lista de tools** — o `notifications/tools/list_changed` de um upstream é reagregado e repassado ao cliente downstream.
+- **Isolamento de falhas** — um upstream que falha ao conectar é logado e ignorado; o gateway continua funcionando com os demais.
+- **Timeouts e cancelamento** — timeouts configuráveis de conexão e de chamada; cancelamentos feitos pelo cliente downstream são propagados para a chamada no upstream.
+- **Tratamento de erros** — nome de tool desconhecido retorna `InvalidParams` (JSON-RPC); falhas dentro de uma tool do upstream voltam como resultado com `isError: true`.
+- **Flag `enabled` por upstream** — dá para deixar entradas alternativas no mesmo arquivo de config e ligá-las/desligá-las.
+- **Expansão de variáveis de ambiente** — qualquer string da config pode referenciar `${VAR}` ou `${VAR:-default}`.
+- **Compatível com Windows** — comandos `npx`/`npm`/`.cmd`/`.bat` são embrulhados automaticamente em `cmd /d /s /c`.
+- **Log seguro** — os logs vão apenas para `stderr` (`stdout` é reservado ao protocolo MCP).
 
-## How it works
+## Como funciona
 
 ```
-MCP client (opencode, …)
+Cliente MCP (opencode, …)
         │  stdio (JSON-RPC)
         ▼
    mcp-gateway ── stdio ──▶ upstream "figma"  (figma-developer-mcp, PAT)
      │      │
      │      ├── stdio ──▶ upstream "notion" (mcp-remote, OAuth)
-     │      └── http  ──▶ any Streamable HTTP MCP server
+     │      └── http  ──▶ qualquer servidor MCP Streamable HTTP
      ▼
  tools: figma__get_figma_data, notion__notion-search, …
 ```
 
-When the client calls `tools/list`, the gateway waits for the upstream connections to finish and returns the merged, namespaced tool list. `tools/call` is dispatched to the upstream that owns the tool, with the original (un-namespaced) tool name.
+Quando o cliente chama `tools/list`, o gateway aguarda as conexões com os upstreams terminarem e devolve a lista de tools mesclada e com namespace. O `tools/call` é despachado para o upstream dono da tool, usando o nome original (sem namespace).
 
-## Project structure
+## Estrutura do projeto
 
 ```
-src/index.ts      entrypoint: CLI args, signal handling, stdio transport
-src/config.ts     config loading/validation (zod), env expansion, Windows shims
-src/upstream.ts   upstream MCP client wrapper (connect, listTools, callTool)
-src/gateway.ts    aggregation, namespacing, tool dispatch, list_changed relay
-src/log.ts        stderr logger
-scripts/smoke.mjs       smoke test: stdio upstream + broken upstream
-scripts/smoke-http.mjs  smoke test: HTTP upstream + disabled upstream
+src/index.ts      entrypoint: argumentos de CLI, sinais, transporte stdio
+src/config.ts     carregamento/validação da config (zod), expansão de env, shims do Windows
+src/upstream.ts   wrapper do cliente MCP upstream (connect, listTools, callTool)
+src/gateway.ts    agregação, namespacing, despacho de tools, relay de list_changed
+src/log.ts        logger para stderr
+scripts/smoke.mjs       smoke test: upstream stdio + upstream quebrado
+scripts/smoke-http.mjs  smoke test: upstream HTTP + upstream desabilitado
 ```
 
-## Requirements
+## Requisitos
 
-- Node.js >= 18 (developed on Node 24, Windows)
+- Node.js >= 18 (desenvolvido em Node 24, Windows)
 
-## Quick start
+## Início rápido
 
 ```sh
 npm install
 npm run build
-cp mcp-gateway.config.example.json mcp-gateway.config.json   # then edit it
-npm run smoke        # optional: end-to-end check with @modelcontextprotocol/server-everything
-npm run smoke:http   # optional: checks the HTTP upstream path
+cp mcp-gateway.config.example.json mcp-gateway.config.json   # depois edite
+npm run smoke        # opcional: teste ponta a ponta com @modelcontextprotocol/server-everything
+npm run smoke:http   # opcional: testa o caminho de upstream HTTP
 ```
 
-Register the gateway in your MCP client. Example for `opencode.json`:
+Registre o gateway no seu cliente MCP. Exemplo no `opencode.json`:
 
 ```json
 {
   "mcp": {
     "gateway": {
       "type": "local",
-      "command": ["node", "C:/path/to/mcp/dist/index.js"],
+      "command": ["node", "C:/caminho/para/mcp/dist/index.js"],
       "enabled": true
     }
   }
 }
 ```
 
-Pass a different config file with `--config <path>` (or `-c`), or set `MCP_GATEWAY_CONFIG`.
+Para usar outro arquivo de config, passe `--config <caminho>` (ou `-c`), ou defina `MCP_GATEWAY_CONFIG`.
 
-## Configuration
+## Configuração
 
-`mcp-gateway.config.json` (also `./mcp-gateway.config.json` by default):
+`mcp-gateway.config.json` (por padrão também é lido de `./mcp-gateway.config.json`):
 
 ```json
 {
@@ -100,25 +100,25 @@ Pass a different config file with `--config <path>` (or `-c`), or set `MCP_GATEW
 }
 ```
 
-| Field | Default | Description |
+| Campo | Padrão | Descrição |
 | --- | --- | --- |
-| `server.name` / `server.version` | `mcp-gateway` / `0.1.0` | Identity the gateway reports to clients and upstreams |
-| `namespaceSeparator` | `__` | String between upstream id and tool name (1–8 chars) |
-| `callTimeoutMs` | `60000` | Timeout for `tools/call` against an upstream |
-| `connectTimeoutMs` | `30000` | Timeout for initializing an upstream connection |
-| `upstreams.<id>` | — | Upstream id must match `[a-zA-Z0-9_-]+`; it becomes the tool prefix |
+| `server.name` / `server.version` | `mcp-gateway` / `0.1.0` | Identidade que o gateway informa aos clientes e aos upstreams |
+| `namespaceSeparator` | `__` | Texto entre o id do upstream e o nome da tool (1–8 caracteres) |
+| `callTimeoutMs` | `60000` | Timeout do `tools/call` contra um upstream |
+| `connectTimeoutMs` | `30000` | Timeout para inicializar a conexão com um upstream |
+| `upstreams.<id>` | — | O id do upstream deve casar com `[a-zA-Z0-9_-]+`; ele vira o prefixo das tools |
 
-Upstream fields:
+Campos de um upstream:
 
-- `enabled` (default `true`) — disabled upstreams are ignored, and their env references / tokens are not evaluated.
-- `type: "stdio"` — `command` (required), `args` (default `[]`), `env` (default `{}`), `cwd` (relative paths are resolved against the config file's directory).
-- `type: "http"` — `url` (required), `headers` (default `{}`).
+- `enabled` (padrão `true`) — upstreams desabilitados são ignorados, e suas referências de env / tokens nem são avaliados.
+- `type: "stdio"` — `command` (obrigatório), `args` (padrão `[]`), `env` (padrão `{}`), `cwd` (caminhos relativos são resolvidos a partir do diretório do arquivo de config).
+- `type: "http"` — `url` (obrigatório), `headers` (padrão `{}`).
 
-Strings may use `${VAR}` or `${VAR:-default}`; a missing variable without a default is a config error.
+Strings podem usar `${VAR}` ou `${VAR:-default}`; variável ausente sem default é erro de config.
 
-## Bundled config
+## Config embutida
 
-`mcp-gateway.config.json` in this repository is a working example with two upstreams:
+O `mcp-gateway.config.json` deste repositório é um exemplo funcional com dois upstreams:
 
 ### `figma` — [figma-developer-mcp](https://www.npmjs.com/package/figma-developer-mcp) (Personal Access Token)
 
@@ -131,14 +131,14 @@ Strings may use `${VAR}` or `${VAR:-default}`; a missing variable without a defa
 }
 ```
 
-Create a token in Figma → Settings → Security → Personal access tokens (at least **File content: Read-only**), then set `FIGMA_API_KEY` in your environment. Tools are exposed as `figma__get_figma_data` and `figma__download_figma_images`.
+Crie um token em Figma → Settings → Security → Personal access tokens (pelo menos **File content: Read-only**) e defina `FIGMA_API_KEY` no seu ambiente. As tools aparecem como `figma__get_figma_data` e `figma__download_figma_images`.
 
-Notes:
+Observações:
 
-- Figma's official remote server (`https://mcp.figma.com/mcp`) only authorizes clients from its catalog, so it cannot be used through the gateway (OAuth dynamic client registration is rejected). Use the PAT-based server instead, or a native remote MCP entry in your client.
-- `figma-desktop` (disabled) points to the official Figma Desktop MCP server at `http://127.0.0.1:3845/mcp`; it requires the Figma desktop app with the desktop MCP server enabled and a Dev/Full seat on a paid plan.
+- O servidor remoto oficial do Figma (`https://mcp.figma.com/mcp`) só autoriza clientes do catálogo dele, então não dá para usá-lo através do gateway (o registro dinâmico de cliente OAuth é rejeitado). Use o servidor baseado em PAT, ou uma entrada MCP remota nativa no seu cliente.
+- `figma-desktop` (desabilitado) aponta para o servidor MCP oficial do Figma Desktop em `http://127.0.0.1:3845/mcp`; exige o app Figma desktop com o desktop MCP server habilitado e um seat Dev/Full em plano pago.
 
-### `notion` — official Notion MCP through `mcp-remote` (OAuth)
+### `notion` — MCP oficial do Notion via `mcp-remote` (OAuth)
 
 ```json
 "notion": {
@@ -148,30 +148,30 @@ Notes:
 }
 ```
 
-Authorize once by running `npx -y mcp-remote https://mcp.notion.com/mcp` and completing the browser flow; the token is cached in `~/.mcp-auth`. Tools are exposed as `notion__notion-search`, `notion__notion-fetch`, `notion__notion-create-pages`, `notion__notion-query-data-sources`, and others.
+Autorize uma vez rodando `npx -y mcp-remote https://mcp.notion.com/mcp` e concluindo o fluxo no browser; o token fica cacheado em `~/.mcp-auth`. As tools aparecem como `notion__notion-search`, `notion__notion-fetch`, `notion__notion-create-pages`, `notion__notion-query-data-sources` e outras.
 
-`notion-token` (disabled) is the header-based alternative for Business/Enterprise workspaces: an MCP token from the Notion developer portal sent as `Authorization: Bearer ${NOTION_MCP_TOKEN}`.
+`notion-token` (desabilitado) é a alternativa por header para workspaces Business/Enterprise: um MCP token do portal de desenvolvedor do Notion enviado como `Authorization: Bearer ${NOTION_MCP_TOKEN}`.
 
 ## Scripts
 
-| Command | What it does |
+| Comando | O que faz |
 | --- | --- |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm run typecheck` | Type-check without emitting |
-| `npm start` | Run the built gateway (`--config` accepted after `--`) |
-| `npm run dev` | Run `src/index.ts` directly with tsx |
-| `npm run smoke` | End-to-end test: one stdio upstream (server-everything), one intentionally broken upstream, tool call, unknown tool, `list_changed` relay |
-| `npm run smoke:http` | HTTP upstream test against server-everything's Streamable HTTP transport, plus a disabled upstream that must be skipped |
+| `npm run build` | Compila o TypeScript para `dist/` |
+| `npm run typecheck` | Checa os tipos sem emitir arquivos |
+| `npm start` | Roda o gateway compilado (aceita `--config` após `--`) |
+| `npm run dev` | Roda `src/index.ts` direto com tsx |
+| `npm run smoke` | Teste ponta a ponta: um upstream stdio (server-everything), um upstream quebrado de propósito, chamada de tool, tool desconhecida, relay de `list_changed` |
+| `npm run smoke:http` | Teste do upstream HTTP contra o transporte Streamable HTTP do server-everything, mais um upstream desabilitado que precisa ser ignorado |
 
-Both smoke tests require `npm run build` first and use the devDependency `@modelcontextprotocol/server-everything`.
+Os dois smoke tests exigem `npm run build` antes e usam a devDependency `@modelcontextprotocol/server-everything`.
 
-## Environment variables
+## Variáveis de ambiente
 
-- `MCP_GATEWAY_CONFIG` — default config file path.
-- `MCP_GATEWAY_LOG` — `debug`, `info` (default), `warn`, `error`, or `silent`.
+- `MCP_GATEWAY_CONFIG` — caminho padrão do arquivo de config.
+- `MCP_GATEWAY_LOG` — `debug`, `info` (padrão), `warn`, `error` ou `silent`.
 
-## Limitations
+## Limitações
 
-- Aggregates **tools** only — upstream resources, prompts, sampling, roots and elicitation are not proxied.
-- The downstream transport is `stdio` only.
-- No automatic reconnect: an upstream that fails to connect stays unavailable until the gateway restarts.
+- Agrega somente **tools** — resources, prompts, sampling, roots e elicitation dos upstreams não são encaminhados.
+- O transporte downstream é apenas `stdio`.
+- Sem reconexão automática: um upstream que falhou ao conectar fica indisponível até o gateway reiniciar.
